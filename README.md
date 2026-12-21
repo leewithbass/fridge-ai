@@ -95,20 +95,10 @@ npm test
 
 开发入口默认为 `http://localhost:3000`。`npm test` 运行项目现有测试；不覆盖生产容器和真实视觉接口。
 
-## PWA 支持（待完善）
+## 下一步计划
 
-目前仅提供基础 Web App Manifest（`src/app/manifest.ts` → `/manifest.webmanifest`、`public/icon.svg`）和底部安全区样式，尚未实现完整 PWA，暂缓处理。后期完善时需处理以下事项：
-
-### 代码侧补齐
-- 生成 PNG 图标：`192×192`、`512×512`（含 `maskable`）写入 `manifest.ts`，以及 `180×180` `apple-touch-icon`。
-- 在 `src/app/layout.tsx` 补充 `appleWebApp`、`icons.apple` 和 `viewportFit: 'cover'`，并统一 `layout.tsx`（`#f7f9f7`）与 `manifest.ts`（`#4e8c62`）的 `themeColor`。
-- 增加轻量 Service Worker，且仅在 `window.isSecureContext` 为 `true` 时注册，避免 HTTP 环境下报错。
-
-### 部署侧要求（局域网 HTTP 限制）
-- 现代浏览器在纯局域网 HTTP（`http://<局域网IP>:3080`）下会禁用 Service Worker 和 Chrome / Edge 原生 PWA 安装弹窗；代码补齐后，iOS Safari 可通过「分享 → 添加到主屏幕」实现独立图标和全屏打开，但仍无离线缓存。
-- 如需完整 PWA，需通过 HTTPS 访问，可选方案：
-  1. **域名 + DNS-01 证书 + 内网反代**（如 NAS 自带反代、Lucky 或 Caddy；不暴露公网端口，若 `443` 被占用可改用其他端口，并注意路由器 DNS 重绑定保护）。
-  2. **Tailscale HTTPS**（`tailscale serve`）。
-  3. **自建内网 CA**（`mkcert` / Caddy `tls internal`，需在每台手机手动信任根证书）。
-- 如改用公网 VPS 反代（如宝塔 Nginx + frp / Tailscale）：因本应用**无内置登录鉴权**，务必配置访问控制（如 Basic Auth，并留意静态 manifest/图标路径的放行），同时按需调大 `client_max_body_size` 以支持上传图片。
+- **墨水屏价签推送接口（规划中）**：计划为电子墨水屏价签提供推送接口，将当前在库食材同步到磁吸在冰箱上的价签上，无需打开手机即可随时查看冰箱里有什么。
+  - **内容适配**：精简展示在库食材名称与规格等核心信息，适配墨水屏小尺寸、低刷新的阅读体验。
+  - **更新策略**：支持在库存发生变更时触发推送（或配合定时刷新），避免无意义重绘以兼顾价签续航。
+  - **对接方式**：后续根据具体价签硬件与网关方案确定输出格式（如结构化 JSON 或渲染图片）及调用方式。
 
