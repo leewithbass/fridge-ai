@@ -1,0 +1,32 @@
+services:
+  fridge-ai:
+    build: .
+    image: fridge-ai:local
+    container_name: fridge-ai
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3080:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/fridge.db
+      TZ: Asia/Shanghai
+      SETTINGS_SECRET: ${SETTINGS_SECRET:?required}
+      APP_ACCESS_TOKEN: ${APP_ACCESS_TOKEN:?required}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gemini-2.5-flash}
+      AI_PRIVATE_ALLOWLIST: ${AI_PRIVATE_ALLOWLIST:-}
+      AUTO_BACKUP_INTERVAL_HOURS: ${AUTO_BACKUP_INTERVAL_HOURS:-24}
+    # 极空间 NAS / Linux 宿主机首次挂载前请确保目录存在且 UID 1001 可写：
+    # mkdir -p ./data && chown -R 1001:1001 ./data
+    volumes:
+      - ./data:/data
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

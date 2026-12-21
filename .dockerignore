@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.git
+.gitignore
+data
+backups
+retained
+*.zip
+*.db
+*.db-wal
+*.db-shm
+npm-debug.log*
+tests
+README.md
