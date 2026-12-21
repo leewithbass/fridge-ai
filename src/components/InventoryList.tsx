@@ -49,10 +49,6 @@ export function InventoryList() {
         if (query.trim()) sp.set('q', query.trim());
         if (cursor) sp.set('cursor', cursor);
         const res = await fetch(`/api/items?${sp.toString()}`, { cache: 'no-store' });
-        if (res.status === 401) {
-          window.location.href = '/login';
-          return;
-        }
         const data = await res.json();
         const pageItems = (data.items || []) as InventoryItem[];
         setItems((prev) => (cursor ? [...prev, ...pageItems] : pageItems));

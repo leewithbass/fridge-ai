@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse, getIdempotencyKey } from '@/lib/http';
+import { AppError, errorResponse, getIdempotencyKey, assertSameOrigin } from '@/lib/http';
 import { BatchCommitSchema } from '@/lib/validators';
 import { commitBatchItems } from '@/services/inventory';
 
@@ -8,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const idemKey = getIdempotencyKey(req);
     const body = await req.json().catch(() => null);
     const parsed = BatchCommitSchema.safeParse(body);

@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse } from '@/lib/http';
+import { AppError, errorResponse, assertSameOrigin } from '@/lib/http';
 import { SettingsPatchSchema } from '@/lib/validators';
 import { getPublicSettings, updateSettings } from '@/services/settings';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
-    await requireAuth(req);
     return NextResponse.json(getPublicSettings(), {
       status: 200,
       headers: { 'Cache-Control': 'no-store' },
@@ -20,7 +18,7 @@ export async function GET(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const body = await req.json().catch(() => null);
     const parsed = SettingsPatchSchema.safeParse(body);
     if (!parsed.success) {

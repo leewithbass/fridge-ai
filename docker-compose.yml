@@ -11,7 +11,6 @@ services:
       DATABASE_PATH: /data/fridge.db
       TZ: Asia/Shanghai
       SETTINGS_SECRET: ${SETTINGS_SECRET:?required}
-      APP_ACCESS_TOKEN: ${APP_ACCESS_TOKEN:?required}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-gemini-2.5-flash}

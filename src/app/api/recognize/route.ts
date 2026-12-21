@@ -2,8 +2,7 @@ import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/db';
 import { mutationRequests } from '@/db/schema';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse, getIdempotencyKey, sha256Hex } from '@/lib/http';
+import { AppError, errorResponse, getIdempotencyKey, sha256Hex, assertSameOrigin } from '@/lib/http';
 import { deleteRetainedImage, preprocessImages, saveRetainedImage } from '@/lib/image';
 import { recognizeFoodImages } from '@/lib/llm';
 import { SourceTypeEnum } from '@/lib/validators';
@@ -88,7 +87,7 @@ function assertIdempotencyHashMatch(
 
 export async function POST(req: Request) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const idemKey = getIdempotencyKey(req);
     const clientIp =
       req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';

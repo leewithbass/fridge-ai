@@ -28,14 +28,6 @@ export function getSettingsSecret(): Buffer {
   return key;
 }
 
-export function getAccessToken(): string {
-  const token = process.env.APP_ACCESS_TOKEN;
-  if (!token || token.trim().length < 16) {
-    throw new Error('APP_ACCESS_TOKEN is required (min 16 chars)');
-  }
-  return token.trim();
-}
-
 export function getEnvAiFallback() {
   return {
     baseUrl: (process.env.AI_BASE_URL || '').trim(),

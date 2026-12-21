@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse } from '@/lib/http';
+import { AppError, errorResponse, assertSameOrigin } from '@/lib/http';
 import { testAiConnection } from '@/lib/llm';
 import { TestConnectionSchema } from '@/lib/validators';
 import { resolveTestConnectionCredentials } from '@/services/settings';
@@ -9,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const body = await req.json().catch(() => null);
     const parsed = TestConnectionSchema.safeParse(body);
     if (!parsed.success) {

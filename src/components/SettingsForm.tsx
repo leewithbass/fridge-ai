@@ -40,10 +40,6 @@ export function SettingsForm() {
       fetch('/api/settings', { cache: 'no-store' }),
       fetch('/api/aliases?limit=100', { cache: 'no-store' }),
     ]);
-    if (sRes.status === 401) {
-      window.location.href = '/login';
-      return;
-    }
     if (sRes.ok) {
       const s = await sRes.json();
       setVersion(s.version ?? 0);

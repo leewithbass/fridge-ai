@@ -74,3 +74,19 @@ export function getIdempotencyKey(req: Request): string | null {
   }
   return raw;
 }
+
+export function assertSameOrigin(req: Request) {
+  const origin = req.headers.get('origin');
+  if (!origin) return; // Non-browser clients / same-origin fetch without Origin header
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  if (!host) return;
+  try {
+    const o = new URL(origin);
+    if (o.host !== host) {
+      throw new AppError(403, 'CSRF_BLOCKED', '跨站请求已被拦截');
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(403, 'CSRF_BLOCKED', '无效的 Origin 请求头');
+  }
+}

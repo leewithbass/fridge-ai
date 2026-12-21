@@ -49,10 +49,6 @@ export function ReviewList({ batchId }: { batchId: string }) {
     setLoading(true);
     try {
       const res = await fetch(`/api/batches/${batchId}`, { cache: 'no-store' });
-      if (res.status === 401) {
-        router.push('/login');
-        return;
-      }
       if (!res.ok) {
         setError('草稿加载失败或已不存在');
         return;
@@ -72,7 +68,7 @@ export function ReviewList({ batchId }: { batchId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [batchId, router]);
+  }, [batchId]);
 
   useEffect(() => {
     void load();

@@ -156,10 +156,6 @@ export const AliasQuerySchema = z.object({
 
 export const AliasIdParamSchema = z.coerce.number().int().positive();
 
-export const LoginSchema = z.object({
-  token: z.string().min(1).max(256),
-});
-
 export const ImageRouteParamsSchema = z.object({
   id: IdParamSchema,
   imageId: IdParamSchema,

@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse } from '@/lib/http';
+import { AppError, errorResponse, assertSameOrigin } from '@/lib/http';
 import { AliasIdParamSchema } from '@/lib/validators';
 import { deleteAlias } from '@/services/aliases';
 
@@ -10,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function DELETE(req: Request, ctx: Ctx) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const { id } = await ctx.params;
     const parsedId = AliasIdParamSchema.safeParse(id);
     if (!parsedId.success) {

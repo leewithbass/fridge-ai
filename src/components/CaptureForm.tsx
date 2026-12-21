@@ -89,10 +89,6 @@ export function CaptureForm() {
       });
 
       const data = await res.json().catch(() => null);
-      if (res.status === 401) {
-        router.push('/login');
-        return;
-      }
       if (!res.ok) {
         setError(data?.error?.message || '识别失败，请重试');
         return;

@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
 import { AppError, errorResponse } from '@/lib/http';
 import { AliasQuerySchema } from '@/lib/validators';
 import { listAliases } from '@/services/aliases';
@@ -8,7 +7,6 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   try {
-    await requireAuth(req);
     const { searchParams } = new URL(req.url);
     const parsed = AliasQuerySchema.safeParse({
       q: searchParams.get('q') ?? undefined,

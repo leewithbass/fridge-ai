@@ -6,15 +6,13 @@ DATA_DIR="$(dirname "$DB_FILE")"
 BACKUPS_DIR="$DATA_DIR/backups"
 LAST_DAILY_FILE="$BACKUPS_DIR/.last_daily_backup"
 
-echo "[entrypoint] 1. validating SETTINGS_SECRET & APP_ACCESS_TOKEN..."
+echo "[entrypoint] 1. validating SETTINGS_SECRET..."
 node -e "
 const raw = (process.env.SETTINGS_SECRET || '').trim();
 if (!raw) { console.error('[entrypoint] ERROR: SETTINGS_SECRET is required'); process.exit(1); }
 const key = Buffer.from(raw, 'base64');
 if (key.length !== 32) { console.error('[entrypoint] ERROR: SETTINGS_SECRET must decode to 32 bytes (Base64)'); process.exit(1); }
-const tok = (process.env.APP_ACCESS_TOKEN || '').trim();
-if (tok.length < 16) { console.error('[entrypoint] ERROR: APP_ACCESS_TOKEN must be at least 16 chars'); process.exit(1); }
-console.log('[entrypoint] secrets validation ok');
+console.log('[entrypoint] settings key validation ok');
 "
 
 echo "[entrypoint] 2. verifying /data write permissions (UID $(id -u))..."

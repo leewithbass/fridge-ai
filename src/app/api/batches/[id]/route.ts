@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse } from '@/lib/http';
+import { AppError, errorResponse, assertSameOrigin } from '@/lib/http';
 import { BatchPatchSchema, IdParamSchema } from '@/lib/validators';
 import { discardBatch, getBatchDetail, patchBatchDraft } from '@/services/batches';
 
@@ -8,9 +7,8 @@ export const dynamic = 'force-dynamic';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(req: Request, ctx: Ctx) {
+export async function GET(_req: Request, ctx: Ctx) {
   try {
-    await requireAuth(req);
     const { id } = await ctx.params;
     const parsedId = IdParamSchema.safeParse(id);
     if (!parsedId.success) throw new AppError(400, 'INVALID_ID', '无效的批次 ID');
@@ -25,7 +23,7 @@ export async function GET(req: Request, ctx: Ctx) {
 
 export async function PATCH(req: Request, ctx: Ctx) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const { id } = await ctx.params;
     const parsedId = IdParamSchema.safeParse(id);
     if (!parsedId.success) throw new AppError(400, 'INVALID_ID', '无效的批次 ID');
@@ -48,7 +46,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
 export async function DELETE(req: Request, ctx: Ctx) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const { id } = await ctx.params;
     const parsedId = IdParamSchema.safeParse(id);
     if (!parsedId.success) throw new AppError(400, 'INVALID_ID', '无效的批次 ID');

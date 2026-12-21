@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse, getIdempotencyKey } from '@/lib/http';
+import { AppError, errorResponse, getIdempotencyKey, assertSameOrigin } from '@/lib/http';
 import { IdParamSchema, ItemPatchSchema } from '@/lib/validators';
 import { editItem } from '@/services/inventory';
 
@@ -10,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, ctx: Ctx) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const idemKey = getIdempotencyKey(req);
     const { id } = await ctx.params;
     const parsedId = IdParamSchema.safeParse(id);

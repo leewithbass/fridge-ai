@@ -39,10 +39,6 @@ export function HistoryView() {
       const sp = new URLSearchParams({ limit: '50' });
       if (cursor) sp.set('cursor', cursor);
       const res = await fetch(`/api/history?${sp.toString()}`, { cache: 'no-store' });
-      if (res.status === 401) {
-        window.location.href = '/login';
-        return;
-      }
       const data = await res.json();
       const pageEvents = (data.events || []) as HistoryEvent[];
       setEvents((prev) => (cursor ? [...prev, ...pageEvents] : pageEvents));

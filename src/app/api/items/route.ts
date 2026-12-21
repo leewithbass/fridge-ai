@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError, errorResponse, getIdempotencyKey } from '@/lib/http';
+import { AppError, errorResponse, getIdempotencyKey, assertSameOrigin } from '@/lib/http';
 import { ManualItemCreateSchema } from '@/lib/validators';
 import { createManualItem, listItems } from '@/services/inventory';
 
@@ -8,7 +7,6 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   try {
-    await requireAuth(req);
     const { searchParams } = new URL(req.url);
     const data = listItems({
       q: searchParams.get('q') || undefined,
@@ -29,7 +27,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    await requireAuth(req, true);
+    assertSameOrigin(req);
     const idemKey = getIdempotencyKey(req);
     const body = await req.json().catch(() => null);
     const parsed = ManualItemCreateSchema.safeParse(body);

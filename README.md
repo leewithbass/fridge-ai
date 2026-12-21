@@ -15,7 +15,7 @@ cd fridge-ai
 
 ## Docker Compose（NAS / Linux）
 
-1. 执行 `cp .env.example .env`。用 `openssl rand -base64 32` 生成 `SETTINGS_SECRET`，另用 `openssl rand -base64 24` 生成登录口令 `APP_ACCESS_TOKEN`，填入 `.env`。妥善保存这两个值；更换前者会使已保存的模型密钥无法解密。
+1. 执行 `cp .env.example .env`。用 `openssl rand -base64 32` 生成 `SETTINGS_SECRET` 并填入 `.env`。妥善保存该密钥，更换后将无法解密已保存的模型 API Key。
 2. 执行 `mkdir -p ./data`，让容器 UID/GID `1001:1001` 可写该目录，例如在 Linux 上执行 `sudo chown 1001:1001 ./data`。极空间 NAS 也可通过目录权限管理处理。
 3. 构建并启动：
    ```bash
@@ -23,9 +23,7 @@ cd fridge-ai
    docker compose ps
    docker compose logs --tail=100 fridge-ai
    ```
-4. 在宿主机访问 `http://127.0.0.1:3080`，用 `APP_ACCESS_TOKEN` 登录。默认端口只绑定到宿主机回环地址，其他设备不能直接通过 NAS IP 访问。需要远程访问时优先使用 HTTPS 反向代理或私有网络，不要将默认 HTTP 端口直接暴露到公网。
-
-当前 v2.2.1 源码版的生产构建仍需验收；照片识别路由的额外导出可能导致 Next.js 构建失败。测试通过不代表 Docker 已部署验证。
+4. 在宿主机访问 `http://127.0.0.1:3080` 即可使用。应用仅供受信任的内网使用，能访问服务的设备均可修改库存和设置。默认端口绑定到宿主机回环地址。需要从内网设备访问时，可将 Compose 端口绑定地址改为宿主机的内网 IP。
 
 ## 可选 AI 配置
 

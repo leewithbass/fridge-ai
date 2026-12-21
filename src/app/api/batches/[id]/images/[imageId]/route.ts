@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { batchImages } from '@/db/schema';
-import { requireAuth } from '@/lib/auth';
 import { AppError, errorResponse } from '@/lib/http';
 import { resolveRetainedImagePath } from '@/lib/image';
 import { ImageMimeEnum, ImageRouteParamsSchema } from '@/lib/validators';
@@ -11,9 +10,8 @@ export const dynamic = 'force-dynamic';
 
 type Ctx = { params: Promise<{ id: string; imageId: string }> };
 
-export async function GET(req: Request, ctx: Ctx) {
+export async function GET(_req: Request, ctx: Ctx) {
   try {
-    await requireAuth(req);
     const rawParams = await ctx.params;
     const parsed = ImageRouteParamsSchema.safeParse(rawParams);
     if (!parsed.success) {
