@@ -5,7 +5,7 @@ services:
     container_name: fridge-ai
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3080:3000"
+      - "3080:3000"
     environment:
       NODE_ENV: production
       DATABASE_PATH: /data/fridge.db
