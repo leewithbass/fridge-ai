@@ -99,10 +99,10 @@ export async function POST(req: Request) {
       headers: { 'content-type': contentType },
     }).formData();
 
-    const sourceRaw = String(form.get('source_type') || '');
-    const sourceParsed = SourceTypeEnum.safeParse(sourceRaw);
+    const sourceRaw = form.get('source_type');
+    const sourceParsed = SourceTypeEnum.optional().safeParse(sourceRaw === null || sourceRaw === '' ? undefined : sourceRaw);
     if (!sourceParsed.success) {
-      throw new AppError(400, 'INVALID_SOURCE_TYPE', '请选择有效的识别场景');
+      throw new AppError(400, 'INVALID_SOURCE_TYPE', '识别场景无效');
     }
 
     const files = form
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
       files.map(async (f) => sha256Hex(Buffer.from(await f.arrayBuffer())))
     );
     const requestHash = computeRecognizeRequestHash(
-      sourceParsed.data,
+      sourceParsed.data ?? 'auto',
       rawFileHashes,
       creds.model || ''
     );

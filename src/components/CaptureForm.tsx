@@ -7,24 +7,15 @@ import { Camera, ChevronLeft, Trash2, Sparkles } from 'lucide-react';
 import { safeRandomUUID } from '@/lib/uuid';
 import { BottomNav } from './BottomNav';
 
-type SourceType = 'food_photo' | 'paper_receipt' | 'app_screenshot';
-
 interface PreviewItem {
   id: string;
   file: File;
   url: string;
 }
 
-const SOURCES: Array<{ key: SourceType; label: string }> = [
-  { key: 'food_photo', label: '食物本体' },
-  { key: 'paper_receipt', label: '纸质小票' },
-  { key: 'app_screenshot', label: 'App订单截图' },
-];
-
 export function CaptureForm() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [sourceType, setSourceType] = useState<SourceType>('app_screenshot');
   const [previews, setPreviews] = useState<PreviewItem[]>([]);
   const [pendingBatches, setPendingBatches] = useState<
     Array<{ id: string; merchant: string | null; created_at: string }>
@@ -77,7 +68,6 @@ export function CaptureForm() {
     setLoading(true);
     try {
       const fd = new FormData();
-      fd.set('source_type', sourceType);
       for (const p of previews) {
         fd.append('files', p.file);
       }
@@ -112,7 +102,7 @@ export function CaptureForm() {
         </Link>
         <div>
           <h1 className="text-lg font-semibold">拍照入库</h1>
-          <p className="text-xs text-[#66736a]">AI 识别快速录入（最多 5 张）</p>
+          <p className="text-xs text-[#66736a]">AI 自动识别食材照片、小票和订单截图（最多 5 张）</p>
         </div>
       </header>
 
@@ -136,23 +126,6 @@ export function CaptureForm() {
           onChange={onSelectFiles}
           className="hidden"
         />
-
-        <div className="flex flex-wrap gap-2">
-          {SOURCES.map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => setSourceType(s.key)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                sourceType === s.key
-                  ? 'bg-[#eaf3ec] text-[#2f6541] ring-1 ring-[#4e8c62]/30'
-                  : 'border border-[#e6ece7] bg-white text-[#526056]'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
 
         {previews.length > 0 && (
           <div className="rounded-2xl border border-[#e6ece7] bg-white p-3.5">

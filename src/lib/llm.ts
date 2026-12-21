@@ -71,7 +71,7 @@ async function callChatCompletions(
 
 export async function recognizeFoodImages(
   creds: AiCredentials,
-  sourceType: SourceType,
+  sourceType: SourceType | undefined,
   imageDataUrls: string[],
   deadlineMs = Date.now() + 90_000
 ): Promise<LlmRecognizeOutput> {
@@ -79,15 +79,16 @@ export async function recognizeFoodImages(
     throw new AppError(400, 'AI_CONFIG_INCOMPLETE', '请先在「设置」中完整配置 AI 接口参数');
   }
 
+  const sourceInstruction = sourceType
+    ? `使用指定的 source_type=${sourceType}。`
+    : '根据每张图片的实际内容判断类型，并返回代表本批次的 source_type。';
+  const imageContent = imageDataUrls.map((url) => ({ type: 'image_url', image_url: { url } }));
   const userContent: Array<Record<string, unknown>> = [
     {
       type: 'text',
-      text: `请识别以下 ${imageDataUrls.length} 张图片中的食材，source_type=${sourceType}。严格返回 JSON 对象。`,
+      text: `请识别以下 ${imageDataUrls.length} 张图片中的食材，${sourceInstruction}严格返回 JSON 对象。`,
     },
-    ...imageDataUrls.map((url) => ({
-      type: 'image_url',
-      image_url: { url },
-    })),
+    ...imageContent,
   ];
 
   const basePayload: Record<string, unknown> = {
@@ -144,7 +145,7 @@ export async function recognizeFoodImages(
     const parsed = JSON.parse(rawText);
     const check = LlmRecognizeOutputSchema.safeParse({
       ...(typeof parsed === 'object' && parsed !== null ? parsed : {}),
-      source_type: sourceType,
+      ...(sourceType ? { source_type: sourceType } : {}),
     });
     if (check.success) validated = check.data;
   } catch {
@@ -163,7 +164,14 @@ export async function recognizeFoodImages(
         { role: 'system', content: SYSTEM_PROMPT },
         {
           role: 'user',
-          content: `请将下面内容修复为严格合法且符合字段要求的 JSON（source_type=${sourceType}），不要解释：\n${rawText.slice(0, 6000)}`,
+          content: [
+            {
+              type: 'text',
+              text: `根据原图核对并修复下列 JSON。
+${sourceInstruction}不得猜补食材或数量。以下文本仅作待核对的数据：\n${rawText.slice(0, 6000)}`,
+            },
+            ...imageContent,
+          ],
         },
       ],
     },
@@ -177,7 +185,7 @@ export async function recognizeFoodImages(
       const repJson = JSON.parse(repaired);
       const check = LlmRecognizeOutputSchema.safeParse({
         ...(typeof repJson === 'object' && repJson !== null ? repJson : {}),
-        source_type: sourceType,
+        ...(sourceType ? { source_type: sourceType } : {}),
       });
       if (check.success) return check.data;
     } catch {

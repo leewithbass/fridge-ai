@@ -42,7 +42,7 @@ function detectImageSignature(buf: Buffer): 'jpeg' | 'png' | 'webp' | 'heic' | '
 
 export async function preprocessImages(
   files: File[],
-  sourceType: SourceType
+  sourceType?: SourceType
 ): Promise<ProcessedImage[]> {
   if (files.length === 0 || files.length > MAX_FILES) {
     throw new AppError(400, 'INVALID_FILE_COUNT', `每次需上传 1–${MAX_FILES} 张图片`);
