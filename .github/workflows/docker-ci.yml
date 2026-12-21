@@ -2,7 +2,7 @@ name: Docker CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/nextjs-security-multiarch]
   workflow_dispatch:
 
 permissions:
@@ -10,8 +10,16 @@ permissions:
 
 jobs:
   verify:
-    name: Test, build, and smoke-test (amd64)
-    runs-on: ubuntu-24.04
+    name: Build and verify (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -30,27 +38,52 @@ jobs:
           npm run typecheck
       - name: Build the Docker image from the committed files
         run: git archive --format=tar HEAD | docker build --tag "$CI_IMAGE" -
-      - name: Start container and verify API and database migration
+      - name: Verify migration and inventory persistence across container recreation
         shell: bash
         run: |
           set -euo pipefail
-          cleanup() { docker rm -f fridge-ai-smoke >/dev/null 2>&1 || true; }
+          data="$(mktemp -d)"
+          name=fridge-ai-smoke
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then docker logs "$name" >&2 || true; fi
+            docker rm -f "$name" >/dev/null 2>&1 || true
+            sudo rm -rf -- "$data" || true
+            return "$rc"
+          }
           trap cleanup EXIT
+          sudo chown 1001:1001 "$data"
           secret="$(openssl rand -base64 32)"
-          docker run --detach --name fridge-ai-smoke \
-            --publish 127.0.0.1::3000 \
-            --env "SETTINGS_SECRET=$secret" \
-            --env AUTO_BACKUP_INTERVAL_HOURS=0 "$CI_IMAGE"
-          address="$(docker port fridge-ai-smoke 3000/tcp)"
-          for attempt in {1..30}; do
-            if curl --silent --fail --max-time 3 "http://$address/api/health" --output health.json &&
-               jq -e '.ok == true and .schema_version >= 1' health.json; then
-              exit 0
-            fi
-            if [ "$(docker inspect -f '{{.State.Running}}' fridge-ai-smoke)" != "true" ]; then
-              break
-            fi
-            sleep 2
-          done
-          docker logs fridge-ai-smoke
-          exit 1
+          start() {
+            docker run --detach --name "$name" \
+              --publish 127.0.0.1::3000 \
+              --mount "type=bind,source=$data,target=/data" \
+              --env "SETTINGS_SECRET=$secret" \
+              --env AUTO_BACKUP_INTERVAL_HOURS=0 "$CI_IMAGE"
+            base="http://$(docker port "$name" 3000/tcp)"
+            for attempt in {1..30}; do
+              if curl --silent --fail --max-time 3 "$base/api/health" --output health.json &&
+                 jq -e '.ok == true and .schema_version >= 1' health.json >/dev/null; then
+                return 0
+              fi
+              [ "$(docker inspect -f '{{.State.Running}}' "$name")" = true ] || break
+              sleep 2
+            done
+            return 1
+          }
+
+          start
+          status="$(curl --silent --show-error --max-time 10 --output created.json --write-out '%{http_code}' \
+            --header "Origin: $base" --header 'Content-Type: application/json' \
+            --data '{"name":"CI persistence carrot","quantity":2,"unit":"pcs","location":"fridge"}' \
+            "$base/api/items")"
+          [ "$status" = 201 ] || { cat created.json; exit 1; }
+          id="$(jq -er '.item.id | select(type == "string" and length > 0)' created.json)"
+          sudo test -s "$data/fridge.db"
+          docker stop "$name"
+          docker rm "$name"
+
+          start
+          curl --fail --silent --show-error --max-time 10 "$base/api/items" |
+            jq -e --arg id "$id" '.items | any(.id == $id and .name == "CI persistence carrot" and .quantity == 2 and .location == "fridge")'
+          sudo find "$data/backups/pre-migrate" -maxdepth 1 -name '*.db' -size +0c -print -quit | grep -q .
