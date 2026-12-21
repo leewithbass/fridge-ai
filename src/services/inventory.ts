@@ -96,8 +96,8 @@ export function createManualItem(
   input: {
     name: string;
     raw_name?: string | null;
-    quantity: number;
-    unit: string;
+    quantity?: number;
+    unit?: string;
     package_spec?: string | null;
     location?: Location;
     purchased_at?: string | null;
@@ -116,7 +116,8 @@ export function createManualItem(
   const batchItemId = makeId('bi');
   const itemId = makeId('i');
   const eventId = makeId('ev');
-  const qtyMilli = toQuantityMilli(input.quantity);
+  const qtyMilli = toQuantityMilli(input.quantity ?? 1);
+  const unit = input.unit?.trim() || '份';
 
   const tx = sqlite.transaction(() => {
     db.insert(batches)
@@ -140,7 +141,7 @@ export function createManualItem(
         rawName: input.raw_name ?? input.name,
         name: input.name,
         quantityMilli: qtyMilli,
-        unit: input.unit,
+        unit,
         packageSpec: input.package_spec ?? null,
         location: input.location ?? 'pantry',
         selected: 1,
@@ -155,7 +156,7 @@ export function createManualItem(
         name: input.name,
         rawName: input.raw_name ?? input.name,
         quantityMilli: qtyMilli,
-        unit: input.unit,
+        unit,
         packageSpec: input.package_spec ?? null,
         location: input.location ?? 'pantry',
         purchasedAt: input.purchased_at ?? null,
@@ -277,15 +278,15 @@ export function commitBatchItems(
     const insertedIds: string[] = [];
 
     for (const draft of selectedRows) {
-      if (
-        !draft.name?.trim() ||
-        !draft.unit?.trim() ||
-        !draft.quantityMilli ||
-        draft.quantityMilli <= 0
-      ) {
-        throw new AppError(422, 'INVALID_DRAFT_ITEM', '选中条目存在缺失名称、数量或单位的数据');
+      if (!draft.name?.trim()) {
+        throw new AppError(422, 'INVALID_DRAFT_ITEM', '选中条目存在缺失名称的数据');
       }
 
+      const quantityMilli =
+        draft.quantityMilli && draft.quantityMilli > 0
+          ? draft.quantityMilli
+          : toQuantityMilli(1);
+      const unit = draft.unit?.trim() || '份';
       const location = (draft.location as Location | null) ?? 'pantry';
       const itemId = makeId('i');
       const eventId = makeId('ev');
@@ -295,8 +296,8 @@ export function commitBatchItems(
           batchItemId: draft.id,
           name: draft.name.trim(),
           rawName: draft.rawName,
-          quantityMilli: draft.quantityMilli,
-          unit: draft.unit.trim(),
+          quantityMilli,
+          unit,
           packageSpec: draft.packageSpec,
           location,
           purchasedAt: batch.purchasedAt,
@@ -315,7 +316,7 @@ export function commitBatchItems(
           action: 'add',
           beforeJson: null,
           afterJson: JSON.stringify(formatItem(created)),
-          deltaMilli: draft.quantityMilli,
+          deltaMilli: quantityMilli,
           itemVersionBefore: null,
           itemVersionAfter: 0,
           createdAt: now,

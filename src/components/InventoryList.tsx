@@ -35,8 +35,6 @@ export function InventoryList() {
   const [manualOpen, setManualOpen] = useState(false);
   const [manualForm, setManualForm] = useState({
     name: '',
-    quantity: '1',
-    unit: '份',
     package_spec: '',
   });
 
@@ -132,14 +130,12 @@ export function InventoryList() {
       },
       body: JSON.stringify({
         name: manualForm.name.trim(),
-        quantity: Number(manualForm.quantity),
-        unit: manualForm.unit.trim(),
         package_spec: manualForm.package_spec.trim() || null,
       }),
     });
     if (res.ok) {
       setManualOpen(false);
-      setManualForm({ name: '', quantity: '1', unit: '份', package_spec: '' });
+      setManualForm({ name: '', package_spec: '' });
       void load(null);
     }
   }
@@ -204,6 +200,12 @@ export function InventoryList() {
         ) : (
           <>
             {items.map((item) => {
+              const meta = [
+                item.package_spec,
+                item.purchased_at ? `购于 ${item.purchased_at}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ');
               return (
                 <div
                   key={item.id}
@@ -223,11 +225,11 @@ export function InventoryList() {
                         {item.name}
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[#66736a]">
-                      {item.quantity} {item.unit}
-                      {item.package_spec ? ` · ${item.package_spec}` : ''}
-                      {item.purchased_at ? ` · 购于 ${item.purchased_at}` : ''}
-                    </p>
+                    {meta && (
+                      <p className="mt-0.5 truncate text-xs text-[#66736a]">
+                        {meta}
+                      </p>
+                    )}
                   </div>
                 </div>
               );
@@ -285,25 +287,6 @@ export function InventoryList() {
                 placeholder="食材名称（必填）"
                 className="w-full rounded-xl border border-[#d7e0d9] px-3.5 py-2.5 text-sm outline-none focus:border-[#4e8c62]"
               />
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  required
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  value={manualForm.quantity}
-                  onChange={(e) => setManualForm({ ...manualForm, quantity: e.target.value })}
-                  placeholder="数量"
-                  className="w-full rounded-xl border border-[#d7e0d9] px-3.5 py-2.5 text-sm outline-none focus:border-[#4e8c62]"
-                />
-                <input
-                  required
-                  value={manualForm.unit}
-                  onChange={(e) => setManualForm({ ...manualForm, unit: e.target.value })}
-                  placeholder="单位（份/袋/个/g）"
-                  className="w-full rounded-xl border border-[#d7e0d9] px-3.5 py-2.5 text-sm outline-none focus:border-[#4e8c62]"
-                />
-              </div>
               <input
                 value={manualForm.package_spec}
                 onChange={(e) => setManualForm({ ...manualForm, package_spec: e.target.value })}

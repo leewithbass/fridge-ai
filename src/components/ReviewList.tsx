@@ -88,8 +88,6 @@ export function ReviewList({ batchId }: { batchId: string }) {
             ...(it.id ? { id: it.id } : {}),
             raw_name: it.raw_name,
             name: it.name,
-            quantity: it.quantity,
-            unit: it.unit,
             package_spec: it.package_spec,
             selected: it.selected,
             remember_alias: it.remember_alias,
@@ -218,8 +216,8 @@ export function ReviewList({ batchId }: { batchId: string }) {
       {
         raw_name: '',
         name: '',
-        quantity: 1,
-        unit: '份',
+        quantity: null,
+        unit: null,
         package_spec: null,
         selected: true,
         remember_alias: false,
@@ -306,7 +304,7 @@ export function ReviewList({ batchId }: { batchId: string }) {
                   ? ' · 草稿已保存'
                   : autoSaveStatus === 'error'
                     ? ' · 草稿保存失败'
-                    : '，请核对食材、数量与单位'}
+                    : '，请核对食材名称'}
             </p>
           </div>
         </div>
@@ -398,26 +396,11 @@ export function ReviewList({ batchId }: { batchId: string }) {
                       />
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center rounded-lg border border-[#e6ece7] bg-[#f9fbf9] px-1.5 py-0.5 text-xs">
-                          <input
-                            type="number"
-                            step="0.001"
-                            min="0.001"
-                            value={item.quantity ?? ''}
-                            onChange={(e) =>
-                              updateRow(idx, {
-                                quantity: e.target.value ? Number(e.target.value) : null,
-                              })
-                            }
-                            className="w-14 bg-transparent text-center outline-none"
-                          />
-                          <input
-                            value={item.unit || ''}
-                            onChange={(e) => updateRow(idx, { unit: e.target.value })}
-                            placeholder="单位"
-                            className="w-10 border-l border-[#e6ece7] bg-transparent pl-1.5 outline-none"
-                          />
-                        </div>
+                        {item.package_spec && (
+                          <span className="truncate rounded-lg bg-[#f7f9f7] px-2 py-0.5 text-[11px] text-[#66736a]">
+                            {item.package_spec}
+                          </span>
+                        )}
 
                         <label className="ml-auto flex items-center gap-1 text-[11px] text-[#66736a]">
                           <input

@@ -118,7 +118,7 @@ export function HistoryView() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[#66736a]">
-                      变动 {ev.delta > 0 ? `+${ev.delta}` : ev.delta} · {ev.created_at} UTC
+                      {ev.created_at} UTC
                     </p>
                   </div>
 

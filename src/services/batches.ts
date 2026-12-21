@@ -276,6 +276,8 @@ export function patchBatchDraft(
     const keptIds = new Set<string>();
 
     for (const item of nextItems) {
+      const hasQty = Object.prototype.hasOwnProperty.call(item, 'quantity');
+      const hasUnit = Object.prototype.hasOwnProperty.call(item, 'unit');
       const qtyMilli =
         typeof item.quantity === 'number' && item.quantity > 0
           ? toQuantityMilli(item.quantity)
@@ -287,8 +289,8 @@ export function patchBatchDraft(
           .set({
             rawName: item.raw_name ?? null,
             name: item.name ?? null,
-            quantityMilli: qtyMilli,
-            unit: item.unit ?? null,
+            ...(hasQty ? { quantityMilli: qtyMilli } : {}),
+            ...(hasUnit ? { unit: item.unit ?? null } : {}),
             packageSpec: item.package_spec ?? null,
             location: item.location,
             selected: item.selected ? 1 : 0,

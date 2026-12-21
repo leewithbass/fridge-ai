@@ -362,7 +362,9 @@ export async function ssrfSafeFetchJson(
     }
     if (err instanceof AppError) throw err;
     const msg = err instanceof Error ? err.message : '';
-    if (msg.includes('SSRF_')) {
+    const causeMsg =
+      err instanceof Error && err.cause instanceof Error ? err.cause.message : '';
+    if (msg.includes('SSRF_') || causeMsg.includes('SSRF_')) {
       throw new AppError(400, 'SSRF_BLOCKED', '目标 API 地址被安全策略拦截');
     }
     if (err instanceof Error && err.name === 'AbortError') {

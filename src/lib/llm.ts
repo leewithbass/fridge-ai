@@ -168,7 +168,7 @@ export async function recognizeFoodImages(
             {
               type: 'text',
               text: `根据原图核对并修复下列 JSON。
-${sourceInstruction}不得猜补食材或数量。以下文本仅作待核对的数据：\n${rawText.slice(0, 6000)}`,
+${sourceInstruction}不得猜补食材。以下文本仅作待核对的数据：\n${rawText.slice(0, 6000)}`,
             },
             ...imageContent,
           ],
