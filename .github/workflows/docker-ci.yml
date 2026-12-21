@@ -1,0 +1,56 @@
+name: Docker CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, build, and smoke-test (amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      CI_IMAGE: fridge-ai:ci
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Generate Next.js types and check TypeScript
+        run: |
+          ./node_modules/.bin/next typegen
+          npm run typecheck
+      - name: Build the Docker image from the committed files
+        run: git archive --format=tar HEAD | docker build --tag "$CI_IMAGE" -
+      - name: Start container and verify API and database migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() { docker rm -f fridge-ai-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          secret="$(openssl rand -base64 32)"
+          docker run --detach --name fridge-ai-smoke \
+            --publish 127.0.0.1::3000 \
+            --env "SETTINGS_SECRET=$secret" \
+            --env AUTO_BACKUP_INTERVAL_HOURS=0 "$CI_IMAGE"
+          address="$(docker port fridge-ai-smoke 3000/tcp)"
+          for attempt in {1..30}; do
+            if curl --silent --fail --max-time 3 "http://$address/api/health" --output health.json &&
+               jq -e '.ok == true and .schema_version >= 1' health.json; then
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' fridge-ai-smoke)" != "true" ]; then
+              break
+            fi
+            sleep 2
+          done
+          docker logs fridge-ai-smoke
+          exit 1
