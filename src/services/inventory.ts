@@ -99,7 +99,7 @@ export function createManualItem(
     quantity: number;
     unit: string;
     package_spec?: string | null;
-    location: Location;
+    location?: Location;
     purchased_at?: string | null;
   },
   idempotencyKey: string | null
@@ -142,7 +142,7 @@ export function createManualItem(
         quantityMilli: qtyMilli,
         unit: input.unit,
         packageSpec: input.package_spec ?? null,
-        location: input.location,
+        location: input.location ?? 'pantry',
         selected: 1,
         rememberAlias: 0,
       })
@@ -157,7 +157,7 @@ export function createManualItem(
         quantityMilli: qtyMilli,
         unit: input.unit,
         packageSpec: input.package_spec ?? null,
-        location: input.location,
+        location: input.location ?? 'pantry',
         purchasedAt: input.purchased_at ?? null,
         status: 'active',
         version: 0,
@@ -280,13 +280,13 @@ export function commitBatchItems(
       if (
         !draft.name?.trim() ||
         !draft.unit?.trim() ||
-        !draft.location ||
         !draft.quantityMilli ||
         draft.quantityMilli <= 0
       ) {
-        throw new AppError(422, 'INVALID_DRAFT_ITEM', '选中条目存在缺失名称、数量、单位或分区的数据');
+        throw new AppError(422, 'INVALID_DRAFT_ITEM', '选中条目存在缺失名称、数量或单位的数据');
       }
 
+      const location = (draft.location as Location | null) ?? 'pantry';
       const itemId = makeId('i');
       const eventId = makeId('ev');
       db.insert(items)
@@ -298,7 +298,7 @@ export function commitBatchItems(
           quantityMilli: draft.quantityMilli,
           unit: draft.unit.trim(),
           packageSpec: draft.packageSpec,
-          location: draft.location,
+          location,
           purchasedAt: batch.purchasedAt,
           status: 'active',
           version: 0,
@@ -323,7 +323,7 @@ export function commitBatchItems(
         .run();
 
       if (settingsRow.keepNameAliases === 1 && draft.rememberAlias === 1 && draft.rawName) {
-        upsertAlias(draft.rawName, draft.name.trim(), draft.location as Location);
+        upsertAlias(draft.rawName, draft.name.trim(), location);
       }
 
       insertedIds.push(itemId);

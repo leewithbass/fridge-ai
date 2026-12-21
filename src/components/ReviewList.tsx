@@ -6,8 +6,6 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, Check, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { safeRandomUUID } from '@/lib/uuid';
 
-type Location = 'fridge' | 'freezer' | 'pantry';
-
 interface DraftItem {
   id?: string;
   raw_name: string | null;
@@ -15,19 +13,11 @@ interface DraftItem {
   quantity: number | null;
   unit: string | null;
   package_spec: string | null;
-  location: Location | null;
   confidence?: number | null;
   warnings?: string[];
   selected: boolean;
   remember_alias: boolean;
 }
-
-const LOC_ORDER: Location[] = ['fridge', 'freezer', 'pantry'];
-const LOC_META: Record<Location, { label: string; cls: string }> = {
-  fridge: { label: '冷藏', cls: 'bg-[#eaf3fc] text-[#2563a8]' },
-  freezer: { label: '冷冻', cls: 'bg-[#eef0fb] text-[#37429e]' },
-  pantry: { label: '室温', cls: 'bg-[#fdf3e7] text-[#b25e09]' },
-};
 
 export function ReviewList({ batchId }: { batchId: string }) {
   const router = useRouter();
@@ -105,7 +95,6 @@ export function ReviewList({ batchId }: { batchId: string }) {
             quantity: it.quantity,
             unit: it.unit,
             package_spec: it.package_spec,
-            location: it.location,
             selected: it.selected,
             remember_alias: it.remember_alias,
           })),
@@ -227,12 +216,6 @@ export function ReviewList({ batchId }: { batchId: string }) {
     markDirtyAndUpdate((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
   }
 
-  function cycleLocation(idx: number, current: Location | null) {
-    const pos = current ? LOC_ORDER.indexOf(current) : -1;
-    const next = LOC_ORDER[(pos + 1) % LOC_ORDER.length];
-    updateRow(idx, { location: next });
-  }
-
   function addManualRow() {
     markDirtyAndUpdate((prev) => [
       ...prev,
@@ -242,7 +225,6 @@ export function ReviewList({ batchId }: { batchId: string }) {
         quantity: 1,
         unit: '份',
         package_spec: null,
-        location: 'fridge',
         selected: true,
         remember_alias: false,
       },
@@ -328,7 +310,7 @@ export function ReviewList({ batchId }: { batchId: string }) {
                   ? ' · 草稿已保存'
                   : autoSaveStatus === 'error'
                     ? ' · 草稿保存失败'
-                    : '，请核对名称与分区'}
+                    : '，请核对食材、数量与单位'}
             </p>
           </div>
         </div>
@@ -393,7 +375,6 @@ export function ReviewList({ batchId }: { batchId: string }) {
         ) : (
           <div className="space-y-2.5">
             {items.map((item, idx) => {
-              const locMeta = item.location ? LOC_META[item.location] : null;
               return (
                 <div
                   key={item.id || `new-${idx}`}
@@ -421,16 +402,6 @@ export function ReviewList({ batchId }: { batchId: string }) {
                       />
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => cycleLocation(idx, item.location)}
-                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                            locMeta ? locMeta.cls : 'bg-[#fdf0ef] text-[#b42318]'
-                          }`}
-                        >
-                          {locMeta ? locMeta.label : '选择分区'}
-                        </button>
-
                         <div className="flex items-center rounded-lg border border-[#e6ece7] bg-[#f9fbf9] px-1.5 py-0.5 text-xs">
                           <input
                             type="number"

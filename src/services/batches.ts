@@ -118,9 +118,6 @@ export function createRecognizedBatch(params: {
         alias?.canonicalName ||
         (rawItem.name ? rawItem.name.trim() : rawItem.raw_name ? cleanRawName(rawItem.raw_name) : null);
 
-      const resolvedLocation: Location | null =
-        rawItem.location ?? alias?.defaultLocation ?? null;
-
       const qtyMilli =
         typeof rawItem.quantity === 'number' && rawItem.quantity > 0
           ? toQuantityMilli(rawItem.quantity)
@@ -135,7 +132,6 @@ export function createRecognizedBatch(params: {
           quantityMilli: qtyMilli,
           unit: rawItem.unit ?? null,
           packageSpec: rawItem.package_spec ?? null,
-          location: resolvedLocation,
           confidence: rawItem.confidence ?? null,
           warningsJson: JSON.stringify(rawItem.warnings || []),
           selected: 1,
@@ -294,7 +290,7 @@ export function patchBatchDraft(
             quantityMilli: qtyMilli,
             unit: item.unit ?? null,
             packageSpec: item.package_spec ?? null,
-            location: item.location ?? null,
+            location: item.location,
             selected: item.selected ? 1 : 0,
             rememberAlias: item.remember_alias ? 1 : 0,
           })

@@ -6,6 +6,6 @@ food_photo：仅识别可见食材，能够计数时返回数量；重量无法�
 
 paper_receipt / app_screenshot：逐行提取商品名称、实际购买数量和单位；若可读则提取商家、购买日期与包装规格；退款、未购买的推荐项不计入库存，状态无法判断时提示复核。不得输出地址、手机号等无关个人信息。
 
-保留 raw_name；name 为简洁中文名称（避免多余营销词），package_spec 保存如“300g/袋”，不得因清洗名称而丢失包装规格。location 是建议分区 fridge（冷藏）、freezer（冷冻）、pantry（室温），不能确定时返回 null。
+保留 raw_name；name 为简洁中文名称（避免多余营销词），package_spec 保存如“300g/袋”，不得因清洗名称而丢失包装规格。无需判断存放方式，也不要输出 location 字段。
 
-对模糊文本、未知数量、单位、分区或重复条目填写 warnings。confidence 可空，取值 0–1，仅表示模型自评。不得推测保质期或有效日期。只输出合法 JSON，不输出解释文本或 Markdown。`;
+对模糊文本、未知数量、单位或重复条目填写 warnings。confidence 可空，取值 0–1，仅表示模型自评。不得推测保质期或有效日期。只输出合法 JSON，不输出解释文本或 Markdown。`;

@@ -6,8 +6,6 @@ import { Search, Settings, Plus, Check, X, RotateCcw } from 'lucide-react';
 import { safeRandomUUID } from '@/lib/uuid';
 import { BottomNav } from './BottomNav';
 
-type Location = 'fridge' | 'freezer' | 'pantry';
-
 interface InventoryItem {
   id: string;
   name: string;
@@ -15,32 +13,17 @@ interface InventoryItem {
   quantity: number;
   unit: string;
   package_spec: string | null;
-  location: Location;
   purchased_at: string | null;
   status: string;
   version: number;
   created_at: string;
 }
 
-const LOC_META: Record<Location, { label: string; cls: string }> = {
-  fridge: { label: '冷藏', cls: 'bg-[#eaf3fc] text-[#2563a8]' },
-  freezer: { label: '冷冻', cls: 'bg-[#eef0fb] text-[#37429e]' },
-  pantry: { label: '室温', cls: 'bg-[#fdf3e7] text-[#b25e09]' },
-};
-
-const FILTER_TABS: Array<{ key: 'all' | Location; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'fridge', label: '冷藏' },
-  { key: 'freezer', label: '冷冻' },
-  { key: 'pantry', label: '室温' },
-];
-
 export function InventoryList() {
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [counts, setCounts] = useState({ all: 0, fridge: 0, freezer: 0, pantry: 0 });
-  const [location, setLocation] = useState<'all' | Location>('all');
+  const [counts, setCounts] = useState({ all: 0 });
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{
@@ -55,7 +38,6 @@ export function InventoryList() {
     quantity: '1',
     unit: '份',
     package_spec: '',
-    location: 'fridge' as Location,
   });
 
   const load = useCallback(
@@ -63,7 +45,7 @@ export function InventoryList() {
       if (cursor) setLoadingMore(true);
       else setLoading(true);
       try {
-        const sp = new URLSearchParams({ status: 'active', location, limit: '50' });
+        const sp = new URLSearchParams({ status: 'active', limit: '50' });
         if (query.trim()) sp.set('q', query.trim());
         if (cursor) sp.set('cursor', cursor);
         const res = await fetch(`/api/items?${sp.toString()}`, { cache: 'no-store' });
@@ -81,7 +63,7 @@ export function InventoryList() {
         setLoadingMore(false);
       }
     },
-    [location, query]
+    [query]
   );
 
   useEffect(() => {
@@ -157,12 +139,11 @@ export function InventoryList() {
         quantity: Number(manualForm.quantity),
         unit: manualForm.unit.trim(),
         package_spec: manualForm.package_spec.trim() || null,
-        location: manualForm.location,
       }),
     });
     if (res.ok) {
       setManualOpen(false);
-      setManualForm({ name: '', quantity: '1', unit: '份', package_spec: '', location: 'fridge' });
+      setManualForm({ name: '', quantity: '1', unit: '份', package_spec: '' });
       void load(null);
     }
   }
@@ -174,7 +155,7 @@ export function InventoryList() {
           <div>
             <h1 className="text-xl font-semibold text-[#1e2821]">我的冰箱</h1>
             <p className="text-xs text-[#66736a]">
-              在库 {counts.all} 项 · 冷藏 {counts.fridge} · 冷冻 {counts.freezer} · 室温 {counts.pantry}
+              在库 {counts.all} 项
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -207,25 +188,6 @@ export function InventoryList() {
           />
         </div>
 
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-0.5">
-          {FILTER_TABS.map((tab) => {
-            const active = location === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setLocation(tab.key)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                  active
-                    ? 'bg-[#4e8c62] text-white'
-                    : 'border border-[#e6ece7] bg-white text-[#526056]'
-                }`}
-              >
-                {tab.label} ({counts[tab.key]})
-              </button>
-            );
-          })}
-        </div>
       </header>
 
       <main className="px-4 pt-2 space-y-2.5">
@@ -235,7 +197,7 @@ export function InventoryList() {
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#cfd9d1] bg-white p-8 text-center">
-            <p className="text-sm text-[#526056]">当前分区暂无在库食材</p>
+            <p className="text-sm text-[#526056]">暂无在库食材</p>
             <Link
               href="/capture"
               className="mt-3 inline-flex items-center gap-1 rounded-xl bg-[#4e8c62] px-4 py-2 text-xs font-medium text-white"
@@ -246,7 +208,6 @@ export function InventoryList() {
         ) : (
           <>
             {items.map((item) => {
-              const meta = LOC_META[item.location] || LOC_META.fridge;
               return (
                 <div
                   key={item.id}
@@ -264,9 +225,6 @@ export function InventoryList() {
                     <div className="flex items-center gap-2">
                       <span className="truncate text-[15px] font-medium text-[#1e2821]">
                         {item.name}
-                      </span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${meta.cls}`}>
-                        {meta.label}
                       </span>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-[#66736a]">
@@ -356,22 +314,6 @@ export function InventoryList() {
                 placeholder="包装规格（可选，如 300g/袋）"
                 className="w-full rounded-xl border border-[#d7e0d9] px-3.5 py-2.5 text-sm outline-none focus:border-[#4e8c62]"
               />
-              <div className="grid grid-cols-3 gap-2">
-                {(['fridge', 'freezer', 'pantry'] as Location[]).map((loc) => (
-                  <button
-                    key={loc}
-                    type="button"
-                    onClick={() => setManualForm({ ...manualForm, location: loc })}
-                    className={`rounded-xl py-2 text-xs font-medium border ${
-                      manualForm.location === loc
-                        ? 'border-[#4e8c62] bg-[#eaf3ec] text-[#356744]'
-                        : 'border-[#e6ece7] bg-white text-[#526056]'
-                    }`}
-                  >
-                    {LOC_META[loc].label}
-                  </button>
-                ))}
-              </div>
               <button
                 type="submit"
                 className="mt-2 w-full rounded-xl bg-[#4e8c62] py-3 text-sm font-medium text-white hover:bg-[#417752]"

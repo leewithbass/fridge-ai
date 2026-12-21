@@ -66,7 +66,7 @@ async function readRequestBodyWithLimit(req: Request, maxBytes: number): Promise
   return Buffer.concat(chunks);
 }
 
-export function computeRecognizeRequestHash(
+function computeRecognizeRequestHash(
   sourceType: string,
   imageSha256List: string[],
   model: string
@@ -75,7 +75,7 @@ export function computeRecognizeRequestHash(
   return sha256Hex(`${sourceType}|${sortedHashes}|${model}`);
 }
 
-export function assertIdempotencyHashMatch(
+function assertIdempotencyHashMatch(
   existingEndpoint: string,
   existingHash: string,
   expectedEndpoint: string,
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
     // 1. Stream-count actual bytes BEFORE parsing FormData (do not trust Content-Length alone)
     const rawBody = await readRequestBodyWithLimit(req, MAX_CONTENT_LENGTH);
     const contentType = req.headers.get('content-type') || '';
-    const form = await new Response(rawBody, {
+    const form = await new Response(new Uint8Array(rawBody), {
       headers: { 'content-type': contentType },
     }).formData();
 

@@ -240,7 +240,7 @@ test('REAL src/services/settings.ts assertKeyOriginBinding prevents cross-origin
 
 test('REAL src/app/api/recognize/route.ts enforces deterministic request_hash and 409 conflict on replay mismatch', () => {
   const src = readSrc('src/app/api/recognize/route.ts');
-  const startIdx = src.indexOf('export function computeRecognizeRequestHash');
+  const startIdx = src.indexOf('function computeRecognizeRequestHash');
   const endIdx = src.indexOf('export async function POST');
   assert.ok(startIdx > 0 && endIdx > startIdx);
 

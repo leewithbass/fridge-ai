@@ -64,7 +64,6 @@ export const LlmItemSchema = z
     quantity: z.number().finite().positive().max(999999).nullable(),
     unit: z.string().max(24).nullable(),
     package_spec: z.string().max(80).nullable(),
-    location: LocationEnum.nullable(),
     confidence: z.number().finite().min(0).max(1).nullable(),
     warnings: z.array(z.string().max(200)).max(10).default([]),
   })
@@ -88,7 +87,7 @@ export const ManualItemCreateSchema = z.object({
   quantity: QuantitySchema,
   unit: z.string().trim().min(1).max(24),
   package_spec: z.string().trim().max(80).nullable().optional(),
-  location: LocationEnum,
+  location: LocationEnum.optional(),
   purchased_at: IsoDateSchema.nullable().optional(),
 });
 

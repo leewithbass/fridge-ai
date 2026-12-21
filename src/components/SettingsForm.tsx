@@ -8,7 +8,6 @@ interface AliasRow {
   id: number;
   raw_pattern: string;
   canonical_name: string;
-  default_location: string | null;
   hit_count: number;
 }
 
