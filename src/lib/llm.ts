@@ -49,6 +49,9 @@ async function callChatCompletions(
   }
 
   const { fullUrl, isAllowlisted } = buildChatCompletionsUrl(creds.baseUrl);
+  const requestBody = creds.model === 'qwen3.7-flash'
+    ? { ...body, enable_thinking: false }
+    : body;
   const res = await ssrfSafeFetchJson(
     fullUrl,
     {
@@ -59,7 +62,7 @@ async function callChatCompletions(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${creds.apiKey}`,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(requestBody),
     },
     isAllowlisted
   );
